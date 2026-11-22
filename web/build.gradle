@@ -8,6 +8,15 @@ version '1.0-SNAPSHOT'
 sourceCompatibility = '17'
 targetCompatibility = '17'
 
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+    defaultCharacterEncoding = 'UTF-8'
+    jvmArgs '-Dfile.encoding=UTF-8'
+}
+
 repositories {
     mavenCentral()
 }
@@ -15,10 +24,16 @@ repositories {
 def playwrightVersion = '1.50.0'
 def junitVersion = '5.10.2'
 def jacksonVersion = '2.19.0'
+def cucumberVersion = '7.11.1'
+def junitPlatformVersion = '1.10.2'
 
 dependencies {
     testImplementation group: 'com.microsoft.playwright', name: 'playwright', version: playwrightVersion
     testImplementation group: 'com.fasterxml.jackson.core', name: 'jackson-databind', version: jacksonVersion
+    testImplementation group: 'io.cucumber', name: 'cucumber-java', version: cucumberVersion
+    testImplementation group: 'io.cucumber', name: 'cucumber-junit-platform-engine', version: cucumberVersion
+    testImplementation group: 'io.cucumber', name: 'cucumber-picocontainer', version: cucumberVersion
+    testImplementation group: 'org.junit.platform', name: 'junit-platform-suite', version: junitPlatformVersion
     testImplementation group: 'org.junit.jupiter', name: 'junit-jupiter-api', version: junitVersion
     testRuntimeOnly group: 'org.junit.jupiter', name: 'junit-jupiter-engine', version: junitVersion
 }
@@ -31,11 +46,16 @@ tasks.named('test') {
 
 tasks.register('runWebTests', Test) {
     group = 'verification'
-    description = 'Ejecuta los tests E2E de SauceDemo con Playwright (Java).'
+    description = 'Ejecuta los escenarios Cucumber de SauceDemo con Playwright (Java).'
     useJUnitPlatform()
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath
+    include '**/RunWebCucumberTest.class'
     systemProperty 'playwright.headless', System.getProperty('playwright.headless', 'true')
+    def cucumberTags = System.getProperty('cucumber.filter.tags')
+    if (cucumberTags) {
+        systemProperty 'cucumber.filter.tags', cucumberTags
+    }
     testLogging {
         events 'passed', 'skipped', 'failed'
         exceptionFormat 'full'

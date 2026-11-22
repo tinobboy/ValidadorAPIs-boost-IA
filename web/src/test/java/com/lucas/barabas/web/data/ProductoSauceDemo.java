@@ -28,4 +28,16 @@ public enum ProductoSauceDemo {
     public String precio() {
         return precio;
     }
+
+    /**
+     * Busca un producto por el nombre visible en SauceDemo.
+     */
+    public static ProductoSauceDemo porNombre(String nombre) {
+        for (ProductoSauceDemo producto : values()) {
+            if (producto.nombre.equalsIgnoreCase(nombre.trim())) {
+                return producto;
+            }
+        }
+        throw new IllegalArgumentException("Producto no soportado: " + nombre);
+    }
 }

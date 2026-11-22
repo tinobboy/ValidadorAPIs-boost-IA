@@ -78,6 +78,7 @@ jobs:
           name: web-test-results
           path: |
             web/build/reports/tests
+            web/build/reports/cucumber
             web/build/test-results
           if-no-files-found: ignore
 

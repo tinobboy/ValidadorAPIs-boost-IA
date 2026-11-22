@@ -91,9 +91,9 @@ ValidadorAPIs/
 │     ├─ Styles/           # CSS de los adjuntos HTML
 │     └─ defaults.yml
 │
-├─ web/                    # Módulo E2E con Playwright (Java)
-│  ├─ src/test/java/       # Page Objects, tests y utilidades web
-│  ├─ src/test/resources/  # Datos de prueba (login)
+├─ web/                    # Módulo E2E con Cucumber + Playwright (Java)
+│  ├─ src/test/java/       # Page Objects, steps, runner y utilidades web
+│  ├─ src/test/resources/  # Features Gherkin y datos de prueba
 │  └─ README.md
 ├─ settings.yml            # Configuración por ambiente
 ├─ build.gradle            # Dependencias y tareas
@@ -243,26 +243,29 @@ task runTestsBDD(type: Test) {
 
 Etiquetas disponibles: `@smoke`, `@regression`, `@personajes`, `@episodios`, `@ubicaciones`, `@integracion`.
 
-### 6. Ejecutar los tests web (Playwright con Java)
+### 6. Ejecutar los tests web (Cucumber + Playwright con Java)
 
-El proyecto incluye el módulo [`web/`](web/README.md) con el flujo E2E de
-SauceDemo migrado desde el proyecto TypeScript original a **Playwright Java**.
-Incluye casos de agregar 1, 2 y 3 productos, validación de carrito
-(cantidad, nombres y precios) y checkout completo.
+El proyecto incluye el módulo [`web/`](web/README.md) con los escenarios E2E de
+SauceDemo escritos en **Gherkin en español** y ejecutados con **Cucumber +
+Playwright Java**. Incluye casos de agregar 1, 2 y 3 productos, validación de
+carrito (cantidad, nombres y precios) y checkout completo.
 
 ```bash
 # Primera vez: descargar el navegador
 gradlew.bat :web:installPlaywrightBrowsers
 
-# Ejecutar toda la suite web
+# Ejecutar todos los escenarios web
 gradlew.bat :web:runWebTests
 
-# Ejecutar solo los casos de 2 y 3 productos
-gradlew.bat :web:runWebTests --tests com.lucas.barabas.web.tests.SauceDemoProductsTest
+# Ejecutar solo los escenarios de 2 productos
+gradlew.bat :web:runWebTests -Dcucumber.filter.tags="@dos-productos"
 
 # Ver el navegador (modo no headless)
 gradlew.bat :web:runWebTests -Dplaywright.headless=false
 ```
+
+El reporte HTML de Cucumber queda en
+`web/build/reports/cucumber/web-report.html`.
 
 En Linux/macOS reemplazá `gradlew.bat` por `./gradlew`.
 
