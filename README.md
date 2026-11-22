@@ -262,6 +262,14 @@ gradlew.bat :web:runWebTests -Dcucumber.filter.tags="@dos-productos"
 
 # Ver el navegador (modo no headless)
 gradlew.bat :web:runWebTests -Dplaywright.headless=false
+
+
+TestsBDD:
+
+runTestsBDD:
+clean :runTestsBDD --tests "test.java.tests.TestsBDD"
+runWebTests:
+clean :web:runWebTests
 ```
 
 El reporte HTML de Cucumber queda en
