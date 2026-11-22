@@ -1,8 +1,12 @@
 package com.lucas.barabas.web.pages;
 
+import com.lucas.barabas.web.data.ProductoSauceDemo;
+import com.lucas.barabas.web.utils.ProductosAssertions;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
+
+import java.util.List;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
@@ -12,6 +16,7 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
  */
 public class CheckoutPage {
 
+    private final Page page;
     private final Locator checkOutBtn;
     private final Locator firstName;
     private final Locator lastName;
@@ -21,6 +26,7 @@ public class CheckoutPage {
     private final Locator completeOrderMessage;
 
     public CheckoutPage(Page page) {
+        this.page = page;
         this.checkOutBtn = page.getByRole(AriaRole.BUTTON,
                 new Page.GetByRoleOptions().setName("Checkout"));
         this.firstName = page.getByPlaceholder("First Name");
@@ -42,6 +48,24 @@ public class CheckoutPage {
         lastName.fill("asdasd");
         zipCode.fill("123");
         continueBtn.click();
+    }
+
+    /**
+     * Valida los productos mostrados en el resumen del checkout (antes de finalizar).
+     */
+    public void validarResumenProductos(List<ProductoSauceDemo> productos) {
+        ProductosAssertions.validar(page.locator(".cart_item"), productos);
+    }
+
+    /**
+     * Valida el subtotal del resumen de compra contra la suma de precios.
+     */
+    public void validarSubtotal(List<ProductoSauceDemo> productos) {
+        double total = productos.stream()
+                .mapToDouble(producto -> Double.parseDouble(producto.precio()))
+                .sum();
+        assertThat(page.locator(".summary_subtotal_label"))
+                .hasText("Item total: $" + String.format(java.util.Locale.US, "%.2f", total));
     }
 
     public void finishCheckOut() {

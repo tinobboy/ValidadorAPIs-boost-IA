@@ -247,13 +247,18 @@ Etiquetas disponibles: `@smoke`, `@regression`, `@personajes`, `@episodios`, `@u
 
 El proyecto incluye el módulo [`web/`](web/README.md) con el flujo E2E de
 SauceDemo migrado desde el proyecto TypeScript original a **Playwright Java**.
+Incluye casos de agregar 1, 2 y 3 productos, validación de carrito
+(cantidad, nombres y precios) y checkout completo.
 
 ```bash
 # Primera vez: descargar el navegador
 gradlew.bat :web:installPlaywrightBrowsers
 
-# Ejecutar el test
+# Ejecutar toda la suite web
 gradlew.bat :web:runWebTests
+
+# Ejecutar solo los casos de 2 y 3 productos
+gradlew.bat :web:runWebTests --tests com.lucas.barabas.web.tests.SauceDemoProductsTest
 
 # Ver el navegador (modo no headless)
 gradlew.bat :web:runWebTests -Dplaywright.headless=false

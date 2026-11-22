@@ -4,13 +4,21 @@ Módulo del proyecto **ValidadorAPIs** que integra los tests E2E del proyecto
 **ValidadorWeb** (originalmente en TypeScript) reescritos en **Java** con
 **Playwright** y **JUnit 5**.
 
-El flujo automatizado es el mismo:
+## Casos de prueba
 
-1. Ingresar a `https://www.saucedemo.com`.
-2. Validar el título y completar las credenciales (`standard_user` / `secret_sauce`).
-3. Agregar un producto aleatorio al carrito.
-4. Ir al carrito y completar el checkout.
-5. Validar el mensaje de compra exitosa.
+| Suite | Caso | Validaciones |
+| --- | --- | --- |
+| `SauceDemoWebTest` | Agregar 1 producto y hacer checkout | Flujo base completo |
+| `SauceDemoProductsTest` | Agregar 2 productos y validar el carrito | Badge = 2, cantidad, nombres y precios |
+| `SauceDemoProductsTest` | Agregar 3 productos y validar el carrito | Badge = 3, cantidad, nombres y precios |
+| `SauceDemoProductsTest` | Checkout con 2 productos | Carrito + resumen + subtotal + compra exitosa |
+| `SauceDemoProductsTest` | Checkout con 3 productos | Carrito + resumen + subtotal + compra exitosa |
+
+Los productos utilizados se definen en `data/ProductoSauceDemo`:
+
+- `Sauce Labs Backpack` — $29.99
+- `Sauce Labs Bike Light` — $9.99
+- `Sauce Labs Bolt T-Shirt` — $15.99
 
 ## Estructura
 
@@ -20,11 +28,25 @@ web/
 ├─ README.md
 └─ src/test/
    ├─ java/com/lucas/barabas/web/
-   │  ├─ pages/                 # Page Objects (login, inventario, productos, checkout)
-   │  ├─ tests/                 # SauceDemoWebTest
-   │  └─ utils/                 # Assertions, Waits, DatosLogin
+   │  ├─ data/
+   │  │  └─ ProductoSauceDemo.java      # Productos y precios esperados
+   │  ├─ pages/                         # Page Objects
+   │  │  ├─ LoginPage.java
+   │  │  ├─ InventoryPage.java
+   │  │  ├─ ProductsPage.java
+   │  │  ├─ CartPage.java
+   │  │  └─ CheckoutPage.java
+   │  ├─ tests/
+   │  │  ├─ BaseWebTest.java            # Ciclo de vida y login compartido
+   │  │  ├─ SauceDemoWebTest.java       # Flujo base con 1 producto
+   │  │  └─ SauceDemoProductsTest.java  # Suite de 2 y 3 productos
+   │  └─ utils/
+   │     ├─ Assertions.java
+   │     ├─ Waits.java
+   │     ├─ DatosLogin.java
+   │     └─ ProductosAssertions.java    # Validación de nombres y precios
    └─ resources/JsonDatos/
-      └─ datoLogin.json         # Credenciales de prueba
+      └─ datoLogin.json                 # Credenciales de prueba
 ```
 
 ## Requisitos
@@ -53,11 +75,23 @@ En Linux, si faltan dependencias del sistema:
 ## Ejecución
 
 ```bash
-# Windows
+# Windows: toda la suite web
 gradlew.bat :web:runWebTests
 
 # Linux / macOS
 ./gradlew :web:runWebTests
+```
+
+Solo los casos de 2 y 3 productos:
+
+```bash
+gradlew.bat :web:runWebTests --tests com.lucas.barabas.web.tests.SauceDemoProductsTest
+```
+
+Un caso puntual:
+
+```bash
+gradlew.bat :web:runWebTests --tests "com.lucas.barabas.web.tests.SauceDemoProductsTest.checkoutConTresProductos"
 ```
 
 Por defecto corre en modo headless (sin interfaz). Para ver el navegador:
@@ -69,11 +103,15 @@ gradlew.bat :web:runWebTests -Dplaywright.headless=false
 El test se ejecuta de forma aislada: la tarea `build` / `test` del proyecto
 principal no lo corre, para no exigir los navegadores en cada compilación.
 
-## Diferencia con el proyecto original
+## Decisiones de implementación
 
-- El `sleep` fijo de 6 segundos se reemplazó por la aserción de URL del
-  Page Object de inventario, que espera automáticamente la navegación. El test
-  queda más rápido y estable.
+- `BaseWebTest` centraliza el ciclo de vida de Playwright y el login para que
+  cada suite solo describa su caso de negocio.
+- `ProductoSauceDemo` centraliza nombres y precios esperados, evitando strings
+  duplicados en los tests.
+- `ProductosAssertions` valida cantidad, nombres y precios tanto en el carrito
+  como en el resumen del checkout.
+- El `sleep` fijo de 6 segundos del proyecto original se reemplazó por la
+  aserción de URL del inventario, que espera automáticamente la navegación.
 - Las credenciales se leen de `datoLogin.json` (en el proyecto TypeScript el
   archivo existía pero el test usaba valores hardcodeados).
-- Las aserciones y esperas se portaron a las utilidades de Playwright Java.
