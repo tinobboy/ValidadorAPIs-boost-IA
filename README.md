@@ -1,15 +1,18 @@
 <div align="center">
 
-# 🧪 API Testing Framework — Rick and Morty
+# 🧪 Framework de Automatización Multipropósito — API, Web, Desktop y Performance
 
-### Automatización de pruebas de backend con Java, Cucumber y RestAssured
+### Pruebas con Java 17, Cucumber, RestAssured, Playwright, SikuliX y JMeter
 
-Framework de testing BDD diseñado para crear, ejecutar y mantener pruebas de API de forma legible, reutilizable y escalable.
+Framework de testing diseñado para crear, ejecutar y mantener pruebas de **API**, **Web E2E**, **Desktop** y **Performance** de forma legible, reutilizable y escalable.
 
 [![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/)
 [![Gradle](https://img.shields.io/badge/Gradle-7.6.4-02303A?logo=gradle&logoColor=white)](https://gradle.org/)
 [![Cucumber](https://img.shields.io/badge/Cucumber-7.11-23D96C?logo=cucumber&logoColor=white)](https://cucumber.io/)
 [![RestAssured](https://img.shields.io/badge/RestAssured-5.5-4CAF50)](https://rest-assured.io/)
+[![Playwright](https://img.shields.io/badge/Playwright-1.50-2EAD33)](https://playwright.dev/java/)
+[![SikuliX](https://img.shields.io/badge/SikuliX-2.0.5-1F6FEB)](https://www.sikulix.com/)
+[![JMeter](https://img.shields.io/badge/JMeter%20Java%20DSL-2.3-D22128)](https://abstracta.github.io/jmeter-java-dsl/)
 [![JUnit](https://img.shields.io/badge/JUnit-5.7-E2B714)](https://junit.org/)
 [![Allure](https://img.shields.io/badge/Allure-2.17-FF6A00)](https://allure.qatools.ru/)
 
@@ -23,14 +26,19 @@ Framework de testing BDD diseñado para crear, ejecutar y mantener pruebas de AP
 
 ## 📌 Descripción
 
-**ValidadorAPIs** es un framework de automatización de pruebas de backend escrito en **Java** que combina **Cucumber (BDD)**, **Gradle**, **RestAssured** y **JUnit** para validar servicios REST y SOAP.
+**ValidadorAPIs** es un framework de automatización multipropósito escrito en **Java 17** y organizado en módulos independientes:
 
-Los escenarios se escriben en **Gherkin en español**, lo que permite que cualquier integrante del equipo —técnico o no— entienda qué se está probando, mientras que la lógica de ejecución y las validaciones quedan encapsuladas en capas reutilizables.
+- **API (raíz del proyecto)**: pruebas de backend REST y SOAP con **Cucumber (BDD)**, **RestAssured** y **JUnit**.
+- **Web (`web/`)**: pruebas E2E de SauceDemo con **Cucumber** y **Playwright Java**.
+- **Desktop (`desktop/`)**: automatización visual de escritorio con **SikuliX**.
+- **Performance (`performance/`)**: pruebas de carga con **JMeter** mediante **JMeter Java DSL**.
 
-El proyecto se valida contra la API pública de [Rick and Morty](https://rickandmortyapi.com/documentation), cubriendo los recursos de **personajes**, **episodios** y **ubicaciones**.
+Los escenarios funcionales se escriben en **Gherkin en español**, lo que permite que cualquier integrante del equipo —técnico o no— entienda qué se está probando, mientras que la lógica de ejecución y las validaciones quedan encapsuladas en capas reutilizables.
+
+El módulo de API se valida contra la API pública de [Rick and Morty](https://rickandmortyapi.com/documentation), cubriendo los recursos de **personajes**, **episodios** y **ubicaciones**. El módulo de performance ejecuta un test de carga HTTP contra la página principal de SauceDemo.
 
 > **¿Qué demuestra este proyecto?**
-> Diseño de frameworks de testing, BDD, programación orientada a objetos aplicada a la automatización, validación de contratos de API, generación de reportes y automatización con CI/CD.
+> Diseño de frameworks de testing, BDD, programación orientada a objetos aplicada a la automatización, validación de contratos de API, automatización web y de escritorio, pruebas de performance, generación de reportes y automatización con CI/CD.
 
 ---
 
@@ -45,6 +53,9 @@ El proyecto se valida contra la API pública de [Rick and Morty](https://rickand
 - 🌐 **Soporte REST y SOAP** dentro del mismo framework.
 - 🛡️ **Reintentos automáticos ante `429 Too Many Requests`** para estabilizar ejecuciones contra APIs públicas.
 - ⚙️ **Configuración por ambiente** mediante YAML (`settings.yml`) y propiedades del sistema.
+- 🌐 **Módulo Web E2E**: escenarios de SauceDemo con Playwright Java en modo headless o visible.
+- 🖥️ **Módulo Desktop**: base configurada con SikuliX para automatización visual.
+- ⚡ **Módulo Performance**: test de carga de SauceDemo con JMeter Java DSL, reporte HTML y umbrales de p95.
 - 🤖 **Integración continua** con GitHub Actions.
 
 ---
@@ -63,12 +74,20 @@ El proyecto se valida contra la API pública de [Rick and Morty](https://rickand
 | WireMock | 3.13.1 | Mocking de servicios |
 | Playwright | 1.50 | Soporte de automatización web |
 | SikuliX | 2.0.5 | Automatización visual de escritorio |
+| JMeter Java DSL | 2.3 | Pruebas de performance con JMeter |
 
 ---
 
 ## 🏗️ Arquitectura
 
-El framework separa claramente las responsabilidades:
+El framework separa claramente las responsabilidades y mantiene motores de automatización independientes:
+
+| Módulo | Tecnología | Objetivo | Comando principal |
+| --- | --- | --- | --- |
+| API (raíz) | RestAssured + Cucumber | Backend REST / SOAP | `./gradlew runTestsBDD` |
+| Web (`web/`) | Playwright Java + Cucumber | Navegadores / E2E | `./gradlew :web:runWebTests` |
+| Desktop (`desktop/`) | SikuliX | Automatización visual | `./gradlew :desktop:build` |
+| Performance (`performance/`) | JMeter Java DSL | Pruebas de carga y performance | `./gradlew :performance:runPerformanceTests` |
 
 ```
 ValidadorAPIs/
@@ -99,12 +118,15 @@ ValidadorAPIs/
 ├─ desktop/                # Módulo de automatización visual con SikuliX
 │  ├─ build.gradle         # Configuración Gradle del módulo desktop
 │  └─ README.md
+├─ performance/            # Módulo de pruebas de performance con JMeter
+│  ├─ build.gradle         # Configuración Gradle del módulo performance
+│  └─ README.md
 ├─ settings.yml            # Configuración por ambiente
 ├─ build.gradle            # Dependencias y tareas
 └─ README.md
 ```
 
-**Flujo de una prueba**
+**Flujo de una prueba de API**
 
 ```
 .feature → Step definitions → RequestSteps → RestAssured
@@ -118,9 +140,9 @@ ValidadorAPIs/
 
 ---
 
-## ✅ Cobertura de pruebas
+## ✅ Cobertura de pruebas de API
 
-La suite cuenta con **37 escenarios** distribuidos por recurso:
+La suite de API cuenta con **37 escenarios** distribuidos por recurso:
 
 | Recurso | Endpoint | Escenarios | Validaciones clave |
 | --- | --- | ---: | --- |
@@ -281,13 +303,54 @@ El reporte HTML de Cucumber queda en
 
 ### 7. Módulo desktop (SikuliX)
 
-El módulo [`desktop/`](desktop/README.md) queda registrado como tercer motor de
-automatización independiente. Por ahora corresponde a la **etapa 1**
+El módulo [`desktop/`](desktop/README.md) queda registrado como motor de
+automatización visual independiente. Por ahora corresponde a la **etapa 1**
 (configuración de Gradle con Java 17, SikuliX 2.0.5, Cucumber, JUnit y Allure);
 los escenarios visuales de SauceDemo se incorporan en las próximas etapas.
 
 ```bash
 gradlew.bat :desktop:build
+```
+
+### 8. Módulo performance (JMeter Java DSL)
+
+El módulo [`performance/`](performance/README.md) integra **JMeter** mediante
+[`jmeter-java-dsl`](https://github.com/abstracta/jmeter-java-dsl) y ejecuta un
+test de carga HTTP de la página principal de SauceDemo con usuarios concurrentes,
+descarga de recursos estáticos, validación de respuesta y umbral de p95.
+
+Características del test incluido:
+
+- 5 usuarios concurrentes × 5 iteraciones por defecto.
+- Valida que la respuesta contenga `<title>Swag Labs</title>`.
+- Falla si hay errores HTTP/de respuesta o si el p95 supera los 5 segundos.
+- Parámetros configurables por propiedades del sistema.
+
+```bash
+# Windows: ejecución por defecto
+gradlew.bat :performance:runPerformanceTests
+
+# Personalizar carga y umbral
+gradlew.bat :performance:runPerformanceTests -Dperf.threads=10 -Dperf.iterations=20 -Dperf.maxP95Ms=3000
+
+# Cambiar la URL objetivo
+gradlew.bat :performance:runPerformanceTests -Dsaucedemo.url=https://www.saucedemo.com/
+```
+
+| Propiedad | Valor por defecto | Descripción |
+| --- | --- | --- |
+| `perf.threads` | `5` | Usuarios concurrentes |
+| `perf.iterations` | `5` | Iteraciones por usuario |
+| `perf.maxP95Ms` | `5000` | Umbral máximo del percentil 95 en milisegundos |
+| `saucedemo.url` | `https://www.saucedemo.com/` | URL objetivo del test |
+
+El reporte HTML de JMeter queda en `performance/build/reports/jmeter/` y los
+resultados JTL en `performance/build/jmeter-results/`.
+
+Ejemplo de salida:
+
+```text
+SauceDemo performance -> muestras: 25, errores: 0, promedio: 947 ms, p95: 1752 ms, p99: 1752 ms
 ```
 
 En Linux/macOS reemplazá `gradlew.bat` por `./gradlew`.

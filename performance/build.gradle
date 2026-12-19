@@ -1,0 +1,57 @@
+plugins {
+    id 'java'
+}
+
+group 'lucas.barabas'
+version '1.0-SNAPSHOT'
+
+sourceCompatibility = '17'
+targetCompatibility = '17'
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+    defaultCharacterEncoding = 'UTF-8'
+    jvmArgs '-Dfile.encoding=UTF-8'
+}
+
+repositories {
+    mavenCentral()
+}
+
+def jmeterDslVersion = '2.3'
+def junitVersion = '5.7.0'
+
+dependencies {
+    testImplementation('us.abstracta.jmeter:jmeter-java-dsl:' + jmeterDslVersion) {
+        exclude group: 'org.apache.jmeter', module: 'bom'
+    }
+    testImplementation group: 'org.junit.jupiter', name: 'junit-jupiter-api', version: junitVersion
+    testRuntimeOnly group: 'org.junit.jupiter', name: 'junit-jupiter-engine', version: junitVersion
+}
+
+// El build por defecto no ejecuta los tests de performance porque generan carga
+// contra un sitio externo. Usar la tarea runPerformanceTests para ejecutarlos.
+tasks.named('test') {
+    enabled = false
+}
+
+tasks.register('runPerformanceTests', Test) {
+    group = 'verification'
+    description = 'Ejecuta el test de performance de SauceDemo con JMeter Java DSL.'
+    useJUnitPlatform()
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    include '**/SauceDemoPerformanceTest.class'
+    systemProperty 'saucedemo.url', System.getProperty('saucedemo.url', 'https://www.saucedemo.com/')
+    systemProperty 'perf.threads', System.getProperty('perf.threads', '5')
+    systemProperty 'perf.iterations', System.getProperty('perf.iterations', '5')
+    systemProperty 'perf.maxP95Ms', System.getProperty('perf.maxP95Ms', '5000')
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showStandardStreams = true
+        exceptionFormat 'full'
+    }
+}
