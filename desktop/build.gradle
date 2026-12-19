@@ -1,0 +1,43 @@
+plugins {
+    id 'java'
+}
+
+group 'lucas.barabas'
+version '1.0-SNAPSHOT'
+
+sourceCompatibility = '17'
+targetCompatibility = '17'
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+    defaultCharacterEncoding = 'UTF-8'
+    jvmArgs '-Dfile.encoding=UTF-8'
+}
+
+repositories {
+    mavenCentral()
+}
+
+def sikuliXVersion = '2.0.5'
+def junitVersion = '5.7.0'
+def cucumberVersion = '7.11.1'
+def allureVersion = '2.17.2'
+
+dependencies {
+    testImplementation group: 'com.sikulix', name: 'sikulixapi', version: sikuliXVersion
+    testImplementation group: 'org.junit.jupiter', name: 'junit-jupiter-api', version: junitVersion
+    testRuntimeOnly group: 'org.junit.jupiter', name: 'junit-jupiter-engine', version: junitVersion
+
+    testImplementation group: 'io.cucumber', name: 'cucumber-java', version: cucumberVersion
+    testImplementation group: 'io.qameta.allure', name: 'allure-junit5', version: allureVersion
+}
+
+// El build por defecto no ejecuta los tests desktop porque necesitan una sesión
+// gráfica y la aplicación de escritorio abierta. Se ejecutarán con la tarea
+// runDesktopTests que se incorpora en la etapa 3.
+tasks.named('test') {
+    enabled = false
+}

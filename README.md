@@ -62,6 +62,7 @@ El proyecto se valida contra la API pública de [Rick and Morty](https://rickand
 | Jackson | 2.19 | Manejo de JSON / YAML |
 | WireMock | 3.13.1 | Mocking de servicios |
 | Playwright | 1.50 | Soporte de automatización web |
+| SikuliX | 2.0.5 | Automatización visual de escritorio |
 
 ---
 
@@ -94,6 +95,9 @@ ValidadorAPIs/
 ├─ web/                    # Módulo E2E con Cucumber + Playwright (Java)
 │  ├─ src/test/java/       # Page Objects, steps, runner y utilidades web
 │  ├─ src/test/resources/  # Features Gherkin y datos de prueba
+│  └─ README.md
+├─ desktop/                # Módulo de automatización visual con SikuliX
+│  ├─ build.gradle         # Configuración Gradle del módulo desktop
 │  └─ README.md
 ├─ settings.yml            # Configuración por ambiente
 ├─ build.gradle            # Dependencias y tareas
@@ -274,6 +278,17 @@ clean :web:runWebTests
 
 El reporte HTML de Cucumber queda en
 `web/build/reports/cucumber/web-report.html`.
+
+### 7. Módulo desktop (SikuliX)
+
+El módulo [`desktop/`](desktop/README.md) queda registrado como tercer motor de
+automatización independiente. Por ahora corresponde a la **etapa 1**
+(configuración de Gradle con Java 17, SikuliX 2.0.5, Cucumber, JUnit y Allure);
+los escenarios visuales de SauceDemo se incorporan en las próximas etapas.
+
+```bash
+gradlew.bat :desktop:build
+```
 
 En Linux/macOS reemplazá `gradlew.bat` por `./gradlew`.
 
