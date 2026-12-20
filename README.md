@@ -315,42 +315,49 @@ gradlew.bat :desktop:build
 ### 8. Módulo performance (JMeter Java DSL)
 
 El módulo [`performance/`](performance/README.md) integra **JMeter** mediante
-[`jmeter-java-dsl`](https://github.com/abstracta/jmeter-java-dsl) y ejecuta un
-test de carga HTTP de la página principal de SauceDemo con usuarios concurrentes,
-descarga de recursos estáticos, validación de respuesta y umbral de p95.
+[`jmeter-java-dsl`](https://github.com/abstracta/jmeter-java-dsl) y ofrece
+escenarios escalables de performance HTTP contra la página principal de
+SauceDemo: carga con ramp-up, escalado progresivo por etapas y throughput (RPS).
 
-Características del test incluido:
+| Escenario | Tarea Gradle | Estrategia por defecto |
+| --- | --- | --- |
+| Smoke | `:performance:runPerformanceSmoke` | 1 usuario × 1 iteración |
+| Carga | `:performance:runPerformanceLoad` | Ramp-up a 5 usuarios en 5 s + 5 iteraciones |
+| Escalado progresivo | `:performance:runPerformanceStress` | Etapas de 5 y 10 usuarios (ramp-up 2 s + hold 3 s) |
+| Throughput | `:performance:runPerformanceThroughput` | 5 iteraciones/s, ramp-up 3 s, hold 5 s |
 
-- 5 usuarios concurrentes × 5 iteraciones por defecto.
-- Valida que la respuesta contenga `<title>Swag Labs</title>`.
-- Falla si hay errores HTTP/de respuesta o si el p95 supera los 5 segundos.
-- Parámetros configurables por propiedades del sistema.
+Todos descargan recursos estáticos, validan `<title>Swag Labs</title>`, fallan
+ante errores HTTP/de respuesta y controlan el umbral de p95 (`5 s` por defecto).
 
 ```bash
-# Windows: ejecución por defecto
+# Windows: ejecutar todos los escenarios
 gradlew.bat :performance:runPerformanceTests
 
-# Personalizar carga y umbral
-gradlew.bat :performance:runPerformanceTests -Dperf.threads=10 -Dperf.iterations=20 -Dperf.maxP95Ms=3000
+# Ejecutar un escenario puntual
+gradlew.bat :performance:runPerformanceSmoke
+gradlew.bat :performance:runPerformanceLoad
+gradlew.bat :performance:runPerformanceStress
+gradlew.bat :performance:runPerformanceThroughput
 
-# Cambiar la URL objetivo
-gradlew.bat :performance:runPerformanceTests -Dsaucedemo.url=https://www.saucedemo.com/
+# Personalizar carga, escalado y umbral
+gradlew.bat :performance:runPerformanceLoad -Dperf.load.threads=10 -Dperf.load.iterations=20 -Dperf.load.rampUpSeconds=10 -Dperf.maxP95Ms=3000
+gradlew.bat :performance:runPerformanceStress -Dperf.stress.stepThreads=5 -Dperf.stress.maxThreads=25 -Dperf.stress.rampUpSeconds=3 -Dperf.stress.holdSeconds=4
+gradlew.bat :performance:runPerformanceThroughput -Dperf.throughput.rps=10 -Dperf.throughput.holdSeconds=10 -Dperf.throughput.maxThreads=20
 ```
 
-| Propiedad | Valor por defecto | Descripción |
-| --- | --- | --- |
-| `perf.threads` | `5` | Usuarios concurrentes |
-| `perf.iterations` | `5` | Iteraciones por usuario |
-| `perf.maxP95Ms` | `5000` | Umbral máximo del percentil 95 en milisegundos |
-| `saucedemo.url` | `https://www.saucedemo.com/` | URL objetivo del test |
+El detalle de todas las propiedades configurables está en
+[`performance/README.md`](performance/README.md).
 
-El reporte HTML de JMeter queda en `performance/build/reports/jmeter/` y los
-resultados JTL en `performance/build/jmeter-results/`.
+El reporte HTML de JMeter queda en
+`performance/build/reports/jmeter/<escenario>/` y los resultados JTL en
+`performance/build/jmeter-results/<escenario>/`.
 
 Ejemplo de salida:
 
 ```text
-SauceDemo performance -> muestras: 25, errores: 0, promedio: 947 ms, p95: 1752 ms, p99: 1752 ms
+Carga -> muestras: 25, errores: 0, promedio: 532 ms, p95: 1026 ms, p99: 1026 ms, throughput: 3.87 req/s, duracion: 7 s
+Ramp-up -> muestras: 47, errores: 0, promedio: 1496 ms, p95: 3637 ms, p99: 3955 ms, throughput: 4.39 req/s, duracion: 12 s
+Throughput -> muestras: 37, errores: 0, promedio: 446 ms, p95: 939 ms, p99: 938 ms, throughput: 4.50 req/s, duracion: 9 s
 ```
 
 En Linux/macOS reemplazá `gradlew.bat` por `./gradlew`.

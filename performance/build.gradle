@@ -33,25 +33,71 @@ dependencies {
 }
 
 // El build por defecto no ejecuta los tests de performance porque generan carga
-// contra un sitio externo. Usar la tarea runPerformanceTests para ejecutarlos.
+// contra un sitio externo. Usar las tareas runPerformance* para ejecutarlos.
 tasks.named('test') {
     enabled = false
 }
 
-tasks.register('runPerformanceTests', Test) {
-    group = 'verification'
-    description = 'Ejecuta el test de performance de SauceDemo con JMeter Java DSL.'
-    useJUnitPlatform()
-    testClassesDirs = sourceSets.test.output.classesDirs
-    classpath = sourceSets.test.runtimeClasspath
-    include '**/SauceDemoPerformanceTest.class'
-    systemProperty 'saucedemo.url', System.getProperty('saucedemo.url', 'https://www.saucedemo.com/')
-    systemProperty 'perf.threads', System.getProperty('perf.threads', '5')
-    systemProperty 'perf.iterations', System.getProperty('perf.iterations', '5')
-    systemProperty 'perf.maxP95Ms', System.getProperty('perf.maxP95Ms', '5000')
-    testLogging {
-        events 'passed', 'skipped', 'failed'
-        showStandardStreams = true
-        exceptionFormat 'full'
+def performanceSystemProperties = [
+        'saucedemo.url'                    : System.getProperty('saucedemo.url', 'https://www.saucedemo.com/'),
+        'perf.maxP95Ms'                    : System.getProperty('perf.maxP95Ms', '5000'),
+        'perf.smoke.threads'               : System.getProperty('perf.smoke.threads', '1'),
+        'perf.smoke.iterations'            : System.getProperty('perf.smoke.iterations', '1'),
+        'perf.load.threads'                : System.getProperty('perf.load.threads', System.getProperty('perf.threads', '5')),
+        'perf.load.iterations'             : System.getProperty('perf.load.iterations', System.getProperty('perf.iterations', '5')),
+        'perf.load.rampUpSeconds'          : System.getProperty('perf.load.rampUpSeconds', '5'),
+        'perf.stress.stepThreads'          : System.getProperty('perf.stress.stepThreads', '5'),
+        'perf.stress.maxThreads'           : System.getProperty('perf.stress.maxThreads', '10'),
+        'perf.stress.rampUpSeconds'        : System.getProperty('perf.stress.rampUpSeconds', '2'),
+        'perf.stress.holdSeconds'          : System.getProperty('perf.stress.holdSeconds', '3'),
+        'perf.throughput.rps'              : System.getProperty('perf.throughput.rps', '5'),
+        'perf.throughput.rampUpSeconds'    : System.getProperty('perf.throughput.rampUpSeconds', '3'),
+        'perf.throughput.holdSeconds'      : System.getProperty('perf.throughput.holdSeconds', '5'),
+        'perf.throughput.maxThreads'       : System.getProperty('perf.throughput.maxThreads', '10')
+]
+
+def registerPerformanceTask = { String taskName, String taskDescription, String tag ->
+    tasks.register(taskName, Test) {
+        group = 'verification'
+        description = taskDescription
+        if (tag) {
+            useJUnitPlatform {
+                includeTags tag
+            }
+        } else {
+            useJUnitPlatform()
+        }
+        testClassesDirs = sourceSets.test.output.classesDirs
+        classpath = sourceSets.test.runtimeClasspath
+        include '**/SauceDemoPerformanceTest.class'
+        performanceSystemProperties.each { key, value ->
+            systemProperty key, value
+        }
+        testLogging {
+            events 'passed', 'skipped', 'failed'
+            showStandardStreams = true
+            exceptionFormat 'full'
+        }
     }
 }
+
+registerPerformanceTask(
+        'runPerformanceSmoke',
+        'Ejecuta el smoke test de performance de SauceDemo.',
+        'smoke')
+registerPerformanceTask(
+        'runPerformanceLoad',
+        'Ejecuta el test de carga con ramp-up de SauceDemo.',
+        'load')
+registerPerformanceTask(
+        'runPerformanceStress',
+        'Ejecuta el test de escalado progresivo (ramp-up por etapas) de SauceDemo.',
+        'stress')
+registerPerformanceTask(
+        'runPerformanceThroughput',
+        'Ejecuta el test de throughput sostenido (RPS) de SauceDemo.',
+        'throughput')
+registerPerformanceTask(
+        'runPerformanceTests',
+        'Ejecuta todos los escenarios de performance de SauceDemo.',
+        null)

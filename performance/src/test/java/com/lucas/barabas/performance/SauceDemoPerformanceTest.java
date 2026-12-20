@@ -1,68 +1,81 @@
 package com.lucas.barabas.performance;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static us.abstracta.jmeter.javadsl.JmeterDsl.httpDefaults;
-import static us.abstracta.jmeter.javadsl.JmeterDsl.htmlReporter;
-import static us.abstracta.jmeter.javadsl.JmeterDsl.httpSampler;
-import static us.abstracta.jmeter.javadsl.JmeterDsl.jtlWriter;
-import static us.abstracta.jmeter.javadsl.JmeterDsl.responseAssertion;
-import static us.abstracta.jmeter.javadsl.JmeterDsl.testPlan;
+import static us.abstracta.jmeter.javadsl.JmeterDsl.rpsThreadGroup;
 import static us.abstracta.jmeter.javadsl.JmeterDsl.threadGroup;
 
 import java.io.IOException;
 import java.time.Duration;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import us.abstracta.jmeter.javadsl.core.TestPlanStats;
+import us.abstracta.jmeter.javadsl.core.threadgroups.DslDefaultThreadGroup;
+import us.abstracta.jmeter.javadsl.core.threadgroups.RpsThreadGroup;
 
 /**
- * Test de performance HTTP de SauceDemo usando JMeter Java DSL.
+ * Escenarios de performance HTTP de SauceDemo usando JMeter Java DSL.
  *
- * Simula la carga inicial de la pagina principal y la descarga de sus recursos
- * estaticos (JavaScript, CSS, iconos, etc.) desde varios usuarios concurrentes.
+ * Cada escenario simula la carga inicial de la pagina principal y la descarga
+ * de sus recursos estaticos, con una estrategia de carga diferente y
+ * parametrizable mediante propiedades del sistema.
  */
 public class SauceDemoPerformanceTest {
 
-    private static final String BASE_URL = System.getProperty(
-            "saucedemo.url", "https://www.saucedemo.com/");
-    private static final int THREADS = Integer.parseInt(
-            System.getProperty("perf.threads", "5"));
-    private static final int ITERATIONS = Integer.parseInt(
-            System.getProperty("perf.iterations", "5"));
-    private static final Duration MAX_P95 = Duration.ofMillis(Long.parseLong(
-            System.getProperty("perf.maxP95Ms", "5000")));
+    @Tag("smoke")
+    @Test
+    public void smokeCargaInicialDeSauceDemo() throws IOException {
+        DslDefaultThreadGroup grupo = threadGroup(
+                "Smoke SauceDemo",
+                PerformanceConfig.smokeThreads(),
+                PerformanceConfig.smokeIterations(),
+                SauceDemoPerformanceSupport.paginaPrincipal());
 
+        TestPlanStats stats = SauceDemoPerformanceSupport.ejecutar("smoke", grupo);
+        SauceDemoPerformanceSupport.validar("Smoke", stats);
+    }
+
+    @Tag("load")
     @Test
     public void cargaInicialDeSauceDemo() throws IOException {
-        TestPlanStats stats = testPlan(
-                httpDefaults()
-                        .connectionTimeout(Duration.ofSeconds(10))
-                        .responseTimeout(Duration.ofSeconds(30)),
-                threadGroup("Usuarios SauceDemo", THREADS, ITERATIONS,
-                        httpSampler("SauceDemo - Pagina principal", BASE_URL)
-                                .downloadEmbeddedResourcesNotMatching(
-                                        "https://fonts\\.(googleapis|gstatic)\\.com/.*")
-                                .children(
-                                        responseAssertion()
-                                                .containsSubstrings("<title>Swag Labs</title>")
-                                )
-                ),
-                jtlWriter("build/jmeter-results"),
-                htmlReporter("build/reports/jmeter")
-        ).run();
+        DslDefaultThreadGroup grupo = threadGroup("Carga escalable SauceDemo")
+                .rampTo(
+                        PerformanceConfig.loadThreads(),
+                        Duration.ofSeconds(PerformanceConfig.loadRampUpSeconds()))
+                .holdIterating(PerformanceConfig.loadIterations())
+                .children(SauceDemoPerformanceSupport.paginaPrincipal());
 
-        System.out.printf(
-                "SauceDemo performance -> muestras: %d, errores: %d, promedio: %d ms, p95: %d ms, p99: %d ms%n",
-                stats.overall().samplesCount(),
-                stats.overall().errorsCount(),
-                stats.overall().sampleTime().mean().toMillis(),
-                stats.overall().sampleTime().perc95().toMillis(),
-                stats.overall().sampleTime().perc99().toMillis());
+        TestPlanStats stats = SauceDemoPerformanceSupport.ejecutar("load", grupo);
+        SauceDemoPerformanceSupport.validar("Carga", stats);
+    }
 
-        assertEquals(0, stats.overall().errorsCount(),
-                "El test de performance no debe registrar errores HTTP ni de respuesta");
-        assertTrue(stats.overall().sampleTime().perc95().compareTo(MAX_P95) <= 0,
-                "El percentil 95 (" + stats.overall().sampleTime().perc95().toMillis()
-                        + " ms) supera el limite configurado de " + MAX_P95.toMillis() + " ms");
+    @Tag("stress")
+    @Test
+    public void rampUpEscalableDeSauceDemo() throws IOException {
+        DslDefaultThreadGroup grupo = threadGroup("Ramp-up escalable SauceDemo");
+        for (int nivel : PerformanceConfig.stressLevels()) {
+            grupo.rampToAndHold(
+                    nivel,
+                    Duration.ofSeconds(PerformanceConfig.stressRampUpSeconds()),
+                    Duration.ofSeconds(PerformanceConfig.stressHoldSeconds()));
+        }
+        grupo.children(SauceDemoPerformanceSupport.paginaPrincipal());
+
+        TestPlanStats stats = SauceDemoPerformanceSupport.ejecutar("stress", grupo);
+        SauceDemoPerformanceSupport.validar("Ramp-up", stats);
+    }
+
+    @Tag("throughput")
+    @Test
+    public void throughputSostenidoDeSauceDemo() throws IOException {
+        RpsThreadGroup grupo = rpsThreadGroup("Throughput SauceDemo")
+                .maxThreads(PerformanceConfig.throughputMaxThreads())
+                .counting(RpsThreadGroup.EventType.ITERATIONS)
+                .rampToAndHold(
+                        PerformanceConfig.throughputRps(),
+                        Duration.ofSeconds(PerformanceConfig.throughputRampUpSeconds()),
+                        Duration.ofSeconds(PerformanceConfig.throughputHoldSeconds()))
+                .children(SauceDemoPerformanceSupport.paginaPrincipal());
+
+        TestPlanStats stats = SauceDemoPerformanceSupport.ejecutar("throughput", grupo);
+        SauceDemoPerformanceSupport.validar("Throughput", stats);
     }
 }
